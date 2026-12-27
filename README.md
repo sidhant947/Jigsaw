@@ -10,7 +10,7 @@ Zero analytics, zero tracking, zero remote servers, and zero cloud sync. All gam
 
 ## 🎨 Asset & Content Attribution
 
-- **Pre-installed Images**: The 20 default images bundled inside `assets/images/` (`1.webp` through `20.webp`) are sourced from [Pixabay](https://pixabay.com) and are free to use for commercial and non-commercial purposes under the [Pixabay Content License](https://pixabay.com/service/license-summary/).
+- **Pre-installed Images**: The 50 default images bundled inside `assets/images/` (`1.webp` through `50.webp`) are sourced from [Pixabay](https://pixabay.com) and are free to use for commercial and non-commercial purposes under the [Pixabay Content License](https://pixabay.com/service/license-summary/).
 
 ---
 

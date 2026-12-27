@@ -8,6 +8,10 @@ class JigsawState {
   final int? selectedIndex;
   final bool isSolved;
   final int hintsRemaining;
+  final int streak;
+  final Set<int> justPlacedIndices;
+  final int moveEpoch;
+  final int moves;
 
   JigsawState({
     required this.level,
@@ -15,6 +19,10 @@ class JigsawState {
     this.selectedIndex,
     this.isSolved = false,
     required this.hintsRemaining,
+    this.streak = 0,
+    this.justPlacedIndices = const {},
+    this.moveEpoch = 0,
+    this.moves = 0,
   });
 
   JigsawState copyWith({
@@ -23,6 +31,10 @@ class JigsawState {
     int? selectedIndex,
     bool? isSolved,
     int? hintsRemaining,
+    int? streak,
+    Set<int>? justPlacedIndices,
+    int? moveEpoch,
+    int? moves,
     bool clearSelection = false,
   }) {
     return JigsawState(
@@ -31,6 +43,10 @@ class JigsawState {
       selectedIndex: clearSelection ? null : (selectedIndex ?? this.selectedIndex),
       isSolved: isSolved ?? this.isSolved,
       hintsRemaining: hintsRemaining ?? this.hintsRemaining,
+      streak: streak ?? this.streak,
+      justPlacedIndices: justPlacedIndices ?? this.justPlacedIndices,
+      moveEpoch: moveEpoch ?? this.moveEpoch,
+      moves: moves ?? this.moves,
     );
   }
 
@@ -43,6 +59,8 @@ class JigsawState {
     }
     return count;
   }
+
+  int get correctTilesCount => currentTiles.length - wrongTilesCount;
 }
 
 class JigsawViewModel extends Notifier<JigsawState> {
@@ -134,25 +152,16 @@ class JigsawViewModel extends Notifier<JigsawState> {
       state = state.copyWith(clearSelection: true);
       return;
     }
-
-    _history.add(state.copyWith());
-
-    final newTiles = List<int>.from(state.currentTiles);
-    final temp = newTiles[from];
-    newTiles[from] = newTiles[to];
-    newTiles[to] = temp;
-
-    final solved = _checkSolved(newTiles);
-    state = state.copyWith(
-      currentTiles: newTiles,
-      clearSelection: true,
-      isSolved: solved,
-    );
+    _applySwap(from, to);
   }
 
   void undo() {
     if (_history.isEmpty || state.isSolved) return;
-    state = _history.removeLast();
+    final prev = _history.removeLast();
+    state = prev.copyWith(
+      justPlacedIndices: const {},
+      moveEpoch: state.moveEpoch + 1,
+    );
   }
 
   void restartLevel() {
@@ -162,6 +171,10 @@ class JigsawViewModel extends Notifier<JigsawState> {
       currentTiles: List.from(state.level.initialTiles),
       hintsRemaining: maxHintsForSize(state.level.size),
       isSolved: false,
+      streak: 0,
+      justPlacedIndices: const {},
+      moveEpoch: state.moveEpoch + 1,
+      moves: 0,
     );
   }
 
@@ -181,18 +194,34 @@ class JigsawViewModel extends Notifier<JigsawState> {
     int fromSlot = state.currentTiles.indexOf(targetSlot);
     if (fromSlot == -1) return;
 
+    _applySwap(targetSlot, fromSlot);
+  }
+
+  void _applySwap(int from, int to) {
     _history.add(state.copyWith());
 
     final newTiles = List<int>.from(state.currentTiles);
-    final temp = newTiles[targetSlot];
-    newTiles[targetSlot] = newTiles[fromSlot];
-    newTiles[fromSlot] = temp;
+    final temp = newTiles[from];
+    newTiles[from] = newTiles[to];
+    newTiles[to] = temp;
+
+    final newlyCorrect = <int>{};
+    if (newTiles[from] == from && state.currentTiles[from] != from) {
+      newlyCorrect.add(from);
+    }
+    if (newTiles[to] == to && state.currentTiles[to] != to) {
+      newlyCorrect.add(to);
+    }
 
     final solved = _checkSolved(newTiles);
     state = state.copyWith(
       currentTiles: newTiles,
-      isSolved: solved,
       clearSelection: true,
+      isSolved: solved,
+      streak: newlyCorrect.isNotEmpty ? state.streak + 1 : 0,
+      justPlacedIndices: newlyCorrect,
+      moveEpoch: state.moveEpoch + 1,
+      moves: state.moves + 1,
     );
   }
 
